@@ -1,0 +1,748 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Sprintbahn</title>
+<meta name="theme-color" content="#d8131f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Sprintbahn">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800;1,900&family=Barlow:wght@400;500;600&display=swap">
+<style>
+/* Layout: one narrow column — red start block on top, best times below, data/backup at the bottom; the run screen takes over the whole viewport. Single light theme (white track / red lane). */
+:root {
+  --paper: #ffffff;
+  --ground: #f6f3f3;
+  --ink: #1d1415;
+  --muted: #7a6a6c;
+  --line: #eadfe0;
+  --red: #d8131f;
+  --red-deep: #a50c16;
+  --red-tint: #fde8e9;
+  --good: #1d7a43;
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+html { padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); background: var(--ground); }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+
+.wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 28px; }
+
+/* Header */
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.brand { font-family: var(--display); font-weight: 900; font-style: italic; font-size: 34px; letter-spacing: .01em; line-height: 1; color: var(--red); text-transform: uppercase; margin: 0; }
+.brand span { color: var(--ink); }
+.sync { font-size: 12px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; }
+
+/* Notices */
+.note { background: var(--paper); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; font-size: 15px; }
+.note p { margin: 0; flex: 1; min-width: 0; }
+.note b { display: block; }
+.note.warn { border-color: var(--red); background: var(--red-tint); }
+.note button { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 600; flex: none; }
+.note .primary { background: var(--red); color: #fff; }
+.note .ghost { background: transparent; color: var(--muted); padding: 9px 6px; }
+
+/* Start block — lane lines */
+.start {
+  position: relative; overflow: hidden;
+  width: 100%; border: 0; border-radius: 18px;
+  background: var(--red); color: #fff;
+  padding: 22px 22px 20px; text-align: left;
+  display: flex; flex-direction: column; gap: 4px;
+  box-shadow: 0 10px 24px -12px rgba(165, 12, 22, .6);
+  transition: transform .12s ease;
+}
+.start:active { transform: scale(.98); }
+.start::before {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 46px, rgba(255,255,255,.14) 46px 49px);
+  pointer-events: none;
+}
+.start .kicker { font-size: 13px; letter-spacing: .14em; text-transform: uppercase; opacity: .85; font-weight: 600; position: relative; }
+.start .big { font-family: var(--display); font-weight: 900; font-style: italic; font-size: 52px; line-height: .95; text-transform: uppercase; position: relative; }
+.start .arrow { position: absolute; right: 20px; bottom: 18px; font-family: var(--display); font-size: 44px; font-weight: 800; line-height: 1; }
+
+/* Sections */
+.sec { display: flex; flex-direction: column; gap: 14px; }
+.sec h2 { font-family: var(--display); font-weight: 800; font-size: 26px; text-transform: uppercase; letter-spacing: .02em; margin: 0; line-height: 1; }
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; border: 1.5px solid var(--line); background: var(--paper);
+  border-radius: 999px; padding: 7px 15px; font-weight: 600; font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+.panel { background: var(--paper); border-radius: 16px; border: 1px solid var(--line); overflow: hidden; }
+.pb { padding: 18px 18px 16px; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: end; border-bottom: 1px solid var(--line); }
+.pb .label { grid-column: 1 / -1; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--red); font-weight: 600; }
+.pb .time { font-family: var(--display); font-weight: 900; font-style: italic; font-size: 64px; line-height: .9; color: var(--ink); }
+.pb .time small { font-size: 28px; font-style: normal; font-weight: 600; color: var(--muted); margin-left: 4px; }
+.pb .meta { text-align: right; font-size: 14px; color: var(--muted); line-height: 1.35; }
+.pb .meta b { color: var(--ink); font-weight: 600; }
+
+.chart { padding: 10px 12px 4px; border-bottom: 1px solid var(--line); }
+.chart svg { display: block; width: 100%; height: auto; }
+.chart .cap { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 0 4px 6px; }
+
+.runs { list-style: none; margin: 0; padding: 0; }
+.runs li { display: grid; grid-template-columns: 30px 1fr auto 36px; align-items: center; gap: 10px; padding: 11px 10px 11px 16px; border-top: 1px solid var(--line); min-height: 56px; }
+.runs li:first-child { border-top: 0; }
+.rank { font-family: var(--display); font-weight: 800; font-size: 18px; color: var(--muted); }
+.runs li.best .rank { color: var(--red); }
+.when { font-size: 14px; color: var(--muted); min-width: 0; }
+.when b { display: block; color: var(--ink); font-weight: 600; font-size: 15px; }
+.rt { font-family: var(--display); font-weight: 800; font-size: 26px; font-variant-numeric: tabular-nums; }
+.runs li.best .rt { color: var(--red); }
+.del { border: 0; background: none; width: 36px; height: 36px; border-radius: 10px; color: var(--muted); font-size: 22px; line-height: 1; }
+.del:hover { background: var(--ground); }
+.confirm { grid-column: 2 / -1; display: flex; gap: 8px; justify-content: flex-end; align-items: center; font-size: 14px; }
+.confirm button { border: 0; border-radius: 10px; padding: 8px 14px; font-weight: 600; }
+.confirm .yes { background: var(--red); color: #fff; }
+.confirm .no { background: var(--ground); }
+
+.table { width: 100%; border-collapse: collapse; }
+.table td { padding: 13px 16px; border-top: 1px solid var(--line); }
+.table tr:first-child td { border-top: 0; }
+.table .d { font-family: var(--display); font-weight: 800; font-size: 22px; }
+.table .t { font-family: var(--display); font-weight: 800; font-size: 26px; color: var(--red); text-align: right; font-variant-numeric: tabular-nums; }
+.table .c { font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; }
+.table tr { cursor: pointer; }
+
+.empty { padding: 28px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.empty .lane { width: 120px; height: 34px; border-radius: 8px; background: repeating-linear-gradient(90deg, var(--red-tint) 0 26px, var(--paper) 26px 30px); margin-bottom: 6px; }
+.empty b { color: var(--ink); font-size: 17px; }
+
+/* Data / backup */
+.data { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.data p { margin: 0; font-size: 14px; color: var(--muted); }
+.data p b { color: var(--ink); font-weight: 600; }
+.data .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.data .row button { border: 1.5px solid var(--line); background: var(--paper); border-radius: 12px; padding: 12px; font-weight: 600; }
+.data .row .primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.data .msg { font-size: 14px; color: var(--good); font-weight: 600; }
+
+/* Distance sheet */
+.scrim { position: fixed; inset: 0; background: rgba(29, 20, 21, .45); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.sheet {
+  width: 100%; max-width: 560px; background: var(--paper);
+  border-radius: 22px 22px 0 0;
+  padding: 22px 16px calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 16px;
+  animation: up .22s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+.sheet h3 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 28px; text-transform: uppercase; line-height: 1; }
+.dist-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.dist {
+  border: 2px solid var(--line); background: var(--paper); border-radius: 14px;
+  padding: 14px 0; font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1;
+}
+.dist small { font-size: 18px; color: var(--muted); font-weight: 600; margin-left: 1px; }
+.dist[aria-pressed="true"] { border-color: var(--red); background: var(--red-tint); color: var(--red-deep); }
+.custom { display: flex; gap: 10px; align-items: center; }
+.custom label { font-size: 14px; color: var(--muted); flex: none; }
+.custom input {
+  flex: 1; min-width: 0; border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px;
+  font-family: var(--display); font-weight: 800; font-size: 24px; font-variant-numeric: tabular-nums; background: var(--paper); color: var(--ink);
+}
+.go { border: 0; border-radius: 14px; background: var(--red); color: #fff; padding: 16px; font-family: var(--display); font-weight: 900; font-style: italic; font-size: 26px; text-transform: uppercase; }
+.cancel { border: 0; background: none; color: var(--muted); padding: 6px; font-weight: 600; }
+
+/* Run screen */
+.run {
+  position: fixed; inset: 0; z-index: 20; background: var(--paper);
+  display: flex; flex-direction: column;
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  gap: 12px; user-select: none; -webkit-user-select: none; touch-action: manipulation;
+}
+.run-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
+.close { border: 0; background: var(--ground); height: 44px; border-radius: 12px; padding: 0 14px; font-weight: 600; font-size: 15px; }
+.run-dist { font-family: var(--display); font-weight: 900; font-style: italic; font-size: 30px; text-transform: uppercase; text-align: right; }
+.run-dist small { display: block; font-size: 15px; color: var(--muted); font-style: normal; font-weight: 600; text-transform: none; line-height: 1.1; }
+
+.field {
+  flex: 1; position: relative; overflow: hidden; border: 0; border-radius: 22px;
+  background: var(--red); color: #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  text-align: center; padding: 20px;
+  transition: background-color .15s ease;
+}
+.field::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), rgba(255,255,255,.13) calc(25% - 2px) 25%);
+}
+.field > * { position: relative; }
+.field .cue { font-family: var(--display); font-weight: 900; font-style: italic; font-size: clamp(44px, 13vw, 92px); line-height: .92; text-transform: uppercase; }
+.field .hint { font-size: 17px; opacity: .9; max-width: 22ch; }
+.field .clock { font-family: var(--display); font-weight: 900; font-size: clamp(84px, 27vw, 200px); line-height: .9; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.field .clock small { font-size: .32em; font-weight: 600; margin-left: .08em; }
+
+.field[data-state="marks"], .field[data-state="set"] { background: var(--ink); }
+.field[data-state="set"] .cue { color: #ffd2d4; }
+.field[data-state="running"] { background: var(--paper); color: var(--ink); border: 3px solid var(--red); }
+.field[data-state="running"]::before { background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), var(--red-tint) calc(25% - 2px) 25%); }
+.field[data-state="running"] .hint { color: var(--muted); }
+.field[data-state="false"] { background: var(--red-deep); }
+.field[data-state="done"] { background: var(--paper); color: var(--ink); border: 3px solid var(--line); cursor: default; }
+.field[data-state="done"]::before { display: none; }
+
+.result-pb { display: inline-block; background: var(--red); color: #fff; font-weight: 600; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; }
+.result-sub { color: var(--muted); font-size: 16px; }
+.result-sub b { color: var(--ink); }
+.actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
+.actions button { border: 0; border-radius: 16px; padding: 18px 10px; font-family: var(--display); font-weight: 800; font-size: 24px; text-transform: uppercase; }
+.actions .discard { background: var(--ground); color: var(--ink); }
+.actions .save { background: var(--red); color: #fff; font-style: italic; font-weight: 900; }
+.toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #fff; color: var(--good); font-weight: 600; padding: 8px 14px; border-radius: 999px; font-size: 15px; white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet { animation: none; }
+  .start, .field { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="home">
+  <header class="top">
+    <h1 class="brand">Sprint<span>bahn</span></h1>
+    <span class="sync" id="offline">Offline bereit</span>
+  </header>
+
+  <div class="note" id="installNote" hidden>
+    <p><b>Zum Home-Bildschirm hinzufügen</b>Dann startet die App ohne Internet und deine Zeiten bleiben sicher gespeichert. Safari: Teilen → „Zum Home-Bildschirm“.</p>
+    <button class="ghost" id="installHide" type="button">OK</button>
+  </div>
+
+  <div class="note warn" id="exportNote" hidden>
+    <p id="exportNoteText"></p>
+    <button class="primary" id="exportNow" type="button">Exportieren</button>
+  </div>
+
+  <button class="start" id="newSprint" type="button">
+    <span class="kicker">Auf die Bahn</span>
+    <span class="big">Neuer<br>Sprint</span>
+    <span class="arrow" aria-hidden="true">→</span>
+  </button>
+
+  <section class="sec" aria-labelledby="bestH">
+    <h2 id="bestH">Bestzeiten</h2>
+    <div class="chips" id="filters" role="group" aria-label="Nach Distanz filtern"></div>
+    <div class="panel" id="board"></div>
+  </section>
+
+  <section class="sec" aria-labelledby="dataH">
+    <h2 id="dataH">Sicherung</h2>
+    <div class="panel data">
+      <p id="dataInfo"></p>
+      <div class="row">
+        <button class="primary" id="exportBtn" type="button">Exportieren</button>
+        <button id="importBtn" type="button">Importieren</button>
+      </div>
+      <input id="importFile" type="file" accept=".csv,text/csv,text/plain" hidden>
+      <div class="msg" id="dataMsg" hidden></div>
+    </div>
+  </section>
+</div>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetH">
+    <h3 id="sheetH">Wie weit?</h3>
+    <div class="dist-grid" id="distGrid"></div>
+    <div class="custom">
+      <label for="customDist">Eigene Distanz</label>
+      <input id="customDist" type="number" inputmode="numeric" min="5" max="2000" placeholder="z.B. 80">
+    </div>
+    <button class="go" id="go" type="button">Los geht's</button>
+    <button class="cancel" id="cancelSheet" type="button">Abbrechen</button>
+  </div>
+</div>
+
+<div class="run" id="run" hidden>
+  <div class="run-bar">
+    <button class="close" id="closeRun" type="button">Training beenden</button>
+    <div class="run-dist num" id="runDist"></div>
+  </div>
+  <div class="field" id="field" data-state="idle" role="button" tabindex="0" aria-live="polite"></div>
+  <div class="actions" id="actions" hidden>
+    <button class="discard" id="discard" type="button">Verwerfen</button>
+    <button class="save" id="save" type="button">Speichern</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PRESETS = [30, 40, 50, 60, 100, 200];
+  const $ = (id) => document.getElementById(id);
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  };
+
+  // ---------- data (stored on this phone) ----------
+  let runs = LS.get("sb_runs", []);
+  let lastExportAt = LS.get("sb_last_export", 0);
+  let filter = LS.get("sb_filter", null);
+
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
+
+  const persist = () => LS.set("sb_runs", runs);
+
+  function fmt(ms) {
+    const s = ms / 1000;
+    if (s < 60) return s.toFixed(2).replace(".", ",");
+    const m = Math.floor(s / 60);
+    return m + ":" + (s - m * 60).toFixed(2).padStart(5, "0").replace(".", ",");
+  }
+  const kmh = (dist, ms) => (dist / (ms / 1000) * 3.6).toFixed(1).replace(".", ",");
+  const dateFmt = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", year: "numeric" });
+  const timeFmt = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
+  const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+
+  function bestFor(dist) {
+    let b = null;
+    for (const r of runs) if (r.distance === dist && (!b || r.ms < b.ms)) b = r;
+    return b;
+  }
+
+  // ---------- export / import ----------
+  const unexported = () => runs.filter((r) => r.at > lastExportAt);
+
+  function toCsv() {
+    const head = "Datum;Uhrzeit;Distanz (m);Zeit (s);km/h;Zeitstempel";
+    const rows = [...runs].sort((a, b) => a.at - b.at).map((r) =>
+      [dayKey(r.at), timeFmt.format(r.at), r.distance, (r.ms / 1000).toFixed(2).replace(".", ","), kmh(r.distance, r.ms), r.at].join(";"));
+    return "﻿" + [head, ...rows].join("\r\n") + "\r\n";
+  }
+
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+  // Must run inside a tap. Saves a full backup file (all runs), named after today.
+  async function doExport() {
+    if (!runs.length) return false;
+    const name = `sprintbahn-${dayKey(Date.now())}.csv`;
+    const blob = new Blob([toCsv()], { type: "text/csv" });
+    const mark = () => { lastExportAt = Date.now(); LS.set("sb_last_export", lastExportAt); renderData(); };
+
+    const file = typeof File === "function" ? new File([blob], name, { type: "text/csv" }) : null;
+    if (isIOS && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: name }); mark(); return true; }
+      catch (e) { if (e && e.name === "AbortError") return false; /* fall through to download */ }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    mark();
+    return true;
+  }
+
+  function importCsv(text) {
+    const seen = new Set(runs.map((r) => r.at + "|" + r.distance));
+    let added = 0;
+    for (const line of text.replace(/^﻿/, "").split(/\r?\n/).slice(1)) {
+      const c = line.split(";");
+      if (c.length < 6) continue;
+      const distance = Number(c[2]), ms = Math.round(Number(c[3].replace(",", ".")) * 1000), at = Number(c[5]);
+      if (!(distance > 0) || !(ms > 0) || !(at > 0)) continue;
+      const key = at + "|" + distance;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      runs.push({ id: "r" + at + "-" + distance, distance, ms, at });
+      added++;
+    }
+    persist();
+    return added;
+  }
+
+  function flash(msg) {
+    const m = $("dataMsg");
+    m.textContent = msg; m.hidden = false;
+    clearTimeout(flash.t); flash.t = setTimeout(() => { m.hidden = true; }, 4000);
+  }
+
+  $("exportBtn").onclick = async () => { if (!runs.length) return flash("Noch nichts zu exportieren."); if (await doExport()) flash("Exportiert."); };
+  $("exportNow").onclick = async () => { if (await doExport()) flash("Exportiert."); };
+  $("importBtn").onclick = () => $("importFile").click();
+  $("importFile").onchange = async (e) => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    const n = importCsv(await f.text());
+    render();
+    flash(n ? `${n} ${n === 1 ? "Lauf" : "Läufe"} importiert.` : "Keine neuen Läufe in der Datei gefunden.");
+  };
+
+  function renderData() {
+    const left = unexported();
+    $("dataInfo").innerHTML = runs.length
+      ? `${runs.length} ${runs.length === 1 ? "Lauf" : "Läufe"} auf diesem Handy. Letzter Export: <b>${lastExportAt ? dateFmt.format(lastExportAt) + ", " + timeFmt.format(lastExportAt) + " Uhr" : "noch nie"}</b>. Nach jedem Training wird automatisch eine Datei mit allen Zeiten gespeichert.`
+      : "Deine Zeiten werden nur auf diesem Handy gespeichert. Nach jedem Trainingstag sichert die App sie als Datei, die du in Excel öffnen oder hier wieder importieren kannst.";
+    const note = $("exportNote");
+    if (left.length) {
+      const days = [...new Set(left.map((r) => dayKey(r.at)))];
+      const oldest = Math.min(...left.map((r) => r.at));
+      $("exportNoteText").innerHTML = `<b>Training nicht gesichert</b>${left.length} ${left.length === 1 ? "Lauf" : "Läufe"} seit ${days.length > 1 ? dateFmt.format(oldest) : "dem letzten Export"} noch nicht exportiert.`;
+      note.hidden = false;
+    } else note.hidden = true;
+  }
+
+  // ---------- home rendering ----------
+  let confirmId = null;
+
+  function render() {
+    const dists = [...new Set(runs.map((r) => r.distance))].sort((a, b) => a - b);
+    if (filter != null && !dists.includes(filter)) filter = null;
+
+    const f = $("filters");
+    f.innerHTML = "";
+    if (dists.length) {
+      const mk = (label, val) => {
+        const b = document.createElement("button");
+        b.className = "chip"; b.type = "button"; b.textContent = label;
+        b.setAttribute("aria-pressed", String(filter === val));
+        b.onclick = () => { filter = val; LS.set("sb_filter", filter); confirmId = null; render(); };
+        f.appendChild(b);
+      };
+      mk("Alle", null);
+      dists.forEach((d) => mk(d + " m", d));
+    }
+
+    const board = $("board");
+    board.innerHTML = "";
+    if (!runs.length) {
+      board.innerHTML = '<div class="empty"><div class="lane"></div><b>Noch keine Sprints</b><span>Tippe oben auf „Neuer Sprint“. Deine Bestzeiten erscheinen dann hier, sortiert nach Distanz.</span></div>';
+    } else if (filter == null) renderOverview(board, dists);
+    else renderDistance(board, filter);
+    renderData();
+  }
+
+  function renderOverview(board, dists) {
+    const t = document.createElement("table");
+    t.className = "table";
+    for (const d of dists) {
+      const b = bestFor(d);
+      const n = runs.filter((r) => r.distance === d).length;
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td class="d num">${d} m</td><td class="c">${n} ${n === 1 ? "Lauf" : "Läufe"}<br>${dateFmt.format(b.at)}</td><td class="t">${fmt(b.ms)} s</td>`;
+      tr.onclick = () => { filter = d; LS.set("sb_filter", d); render(); };
+      t.appendChild(tr);
+    }
+    board.appendChild(t);
+  }
+
+  function renderDistance(board, d) {
+    const list = runs.filter((r) => r.distance === d);
+    const sorted = [...list].sort((a, b) => a.ms - b.ms);
+    const best = sorted[0];
+
+    const pb = document.createElement("div");
+    pb.className = "pb";
+    pb.innerHTML = `<div class="label">Bestzeit ${d} m</div>
+      <div class="time num">${fmt(best.ms)}<small>s</small></div>
+      <div class="meta">${dateFmt.format(best.at)}<br><b>${kmh(d, best.ms)} km/h</b></div>`;
+    board.appendChild(pb);
+
+    if (list.length >= 2) board.appendChild(chart(list, best));
+
+    const ul = document.createElement("ul");
+    ul.className = "runs";
+    sorted.forEach((r, i) => {
+      const li = document.createElement("li");
+      if (i === 0) li.className = "best";
+      if (confirmId === r.id) {
+        li.innerHTML = `<span class="rank num">${i + 1}</span><div class="confirm"><span>${fmt(r.ms)} s löschen?</span><button class="no" type="button">Nein</button><button class="yes" type="button">Löschen</button></div>`;
+        li.querySelector(".no").onclick = () => { confirmId = null; render(); };
+        li.querySelector(".yes").onclick = () => { confirmId = null; runs = runs.filter((x) => x.id !== r.id); persist(); render(); };
+      } else {
+        li.innerHTML = `<span class="rank num">${i + 1}</span>
+          <span class="when"><b>${dateFmt.format(r.at)}</b>${timeFmt.format(r.at)} Uhr · ${kmh(d, r.ms)} km/h</span>
+          <span class="rt">${fmt(r.ms)}</span>
+          <button class="del" type="button" aria-label="Lauf löschen">×</button>`;
+        li.querySelector(".del").onclick = () => { confirmId = r.id; render(); };
+      }
+      ul.appendChild(li);
+    });
+    board.appendChild(ul);
+  }
+
+  // progress over time: faster = higher
+  function chart(list, best) {
+    const pts = [...list].sort((a, b) => a.at - b.at).slice(-30);
+    const W = 520, H = 150, padL = 44, padR = 14, padT = 14, padB = 16;
+    const times = pts.map((p) => p.ms);
+    let lo = Math.min(...times), hi = Math.max(...times);
+    if (hi - lo < 100) { lo -= 50; hi += 50; }
+    const x = (i) => padL + i * (W - padL - padR) / (pts.length - 1);
+    const y = (ms) => padT + (ms - lo) / (hi - lo) * (H - padT - padB);
+    const line = pts.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.ms).toFixed(1)}`).join("");
+    const area = line + `L${x(pts.length - 1).toFixed(1)},${H - padB}L${padL},${H - padB}Z`;
+    const dots = pts.map((p, i) => {
+      const isBest = p === best;
+      return `<circle cx="${x(i).toFixed(1)}" cy="${y(p.ms).toFixed(1)}" r="${isBest ? 5.5 : 3.5}" fill="${isBest ? "var(--red)" : "var(--paper)"}" stroke="var(--red)" stroke-width="2"/>`;
+    }).join("");
+    const wrap = document.createElement("div");
+    wrap.className = "chart";
+    wrap.innerHTML = `<div class="cap"><span>Verlauf · schneller ist höher</span><span>${pts.length} Läufe</span></div>
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Zeitverlauf">
+        <line x1="${padL}" x2="${W - padR}" y1="${y(lo)}" y2="${y(lo)}" stroke="var(--line)" stroke-dasharray="3 4"/>
+        <line x1="${padL}" x2="${W - padR}" y1="${y(hi)}" y2="${y(hi)}" stroke="var(--line)" stroke-dasharray="3 4"/>
+        <text x="${padL - 8}" y="${y(lo) + 4}" text-anchor="end" font-size="12" fill="var(--muted)" font-family="Barlow, sans-serif">${fmt(lo)}</text>
+        <text x="${padL - 8}" y="${y(hi) + 4}" text-anchor="end" font-size="12" fill="var(--muted)" font-family="Barlow, sans-serif">${fmt(hi)}</text>
+        <path d="${area}" fill="var(--red-tint)" opacity=".6"/>
+        <path d="${line}" fill="none" stroke="var(--red)" stroke-width="2.5" stroke-linejoin="round"/>
+        ${dots}
+      </svg>`;
+    return wrap;
+  }
+
+  // ---------- install hint ----------
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  if (!standalone && !LS.get("sb_install_hidden", false)) $("installNote").hidden = false;
+  $("installHide").onclick = () => { LS.set("sb_install_hidden", true); $("installNote").hidden = true; };
+
+  // ---------- distance sheet ----------
+  let chosen = LS.get("sb_last", 60);
+  function openSheet() {
+    const g = $("distGrid");
+    g.innerHTML = "";
+    PRESETS.forEach((d) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "dist num";
+      b.innerHTML = `${d}<small>m</small>`;
+      b.setAttribute("aria-pressed", String(chosen === d));
+      b.onclick = () => { chosen = d; $("customDist").value = ""; openSheet(); };
+      g.appendChild(b);
+    });
+    if (!PRESETS.includes(chosen)) $("customDist").value = chosen;
+    $("scrim").hidden = false;
+  }
+  $("customDist").addEventListener("input", (e) => {
+    const v = Math.round(Number(e.target.value));
+    if (v >= 5 && v <= 2000) chosen = v;
+    document.querySelectorAll(".dist").forEach((b) => b.setAttribute("aria-pressed", "false"));
+  });
+  $("newSprint").onclick = openSheet;
+  $("cancelSheet").onclick = () => { $("scrim").hidden = true; };
+  $("scrim").addEventListener("click", (e) => { if (e.target === $("scrim")) $("scrim").hidden = true; });
+  $("go").onclick = () => {
+    if (!(chosen >= 5)) return;
+    LS.set("sb_last", chosen);
+    $("scrim").hidden = true;
+    openRun(chosen);
+  };
+
+  // ---------- audio ----------
+  let ac = null;
+  function audio() {
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (A) ac = new A(); }
+    if (ac && ac.state === "suspended") ac.resume();
+    return ac;
+  }
+  function tone(freq, dur, vol = 0.5, when = 0) {
+    const a = audio(); if (!a) return;
+    const t = a.currentTime + when;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = "square"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.01);
+    g.gain.setValueAtTime(vol, t + dur - 0.03);
+    g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+  }
+  function gun() {
+    const a = audio(); if (!a) return;
+    const len = Math.floor(a.sampleRate * 0.6);
+    const buf = a.createBuffer(1, len, a.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.exp(-i / (a.sampleRate * 0.07));
+    const src = a.createBufferSource(); src.buffer = buf;
+    const g = a.createGain(); g.gain.value = 1.6;
+    const comp = a.createDynamicsCompressor();
+    src.connect(g).connect(comp).connect(a.destination); src.start();
+    tone(1250, 0.35, 0.35);
+  }
+  function say(text) {
+    try {
+      if (!("speechSynthesis" in window)) return;
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "de-DE"; u.rate = 0.95; u.volume = 1;
+      speechSynthesis.speak(u);
+    } catch {}
+  }
+  function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch {} }
+
+  // ---------- run screen ----------
+  const field = $("field");
+  let state = "idle", dist = 60, timers = [], t0 = 0, raf = 0, result = 0, wake = null;
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  async function lockScreen() {
+    try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch {}
+  }
+  function unlockScreen() { try { wake && wake.release(); } catch {} wake = null; }
+
+  function setRunHeader() {
+    const b = bestFor(dist);
+    $("runDist").innerHTML = `${dist} m<small>${b ? "Bestzeit " + fmt(b.ms) + " s" : "erster Lauf"}</small>`;
+  }
+
+  function openRun(d) {
+    dist = d;
+    setRunHeader();
+    $("run").hidden = false; $("home").hidden = true;
+    lockScreen();
+    setState("idle");
+  }
+  function closeRun() {
+    clearTimers(); cancelAnimationFrame(raf);
+    try { speechSynthesis.cancel(); } catch {}
+    unlockScreen();
+    $("run").hidden = true; $("home").hidden = false;
+    filter = dist; LS.set("sb_filter", dist);
+    render();
+    // end of training: save today's backup file automatically (this tap allows it)
+    if (unexported().length) doExport().then((ok) => { if (ok) flash("Training gesichert."); });
+  }
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function setState(s, extra) {
+    state = s;
+    field.dataset.state = s;
+    $("closeRun").style.visibility = (s === "running" || s === "marks" || s === "set") ? "hidden" : "visible";
+    $("actions").hidden = s !== "done";
+    if (s === "idle") {
+      field.innerHTML = `<div class="cue">Tippen<br>zum Start</div><div class="hint">Danach kommt „Auf die Plätze“, „Fertig“ und der Startschuss. Der Abstand ist jedes Mal anders.</div>${extra ? `<div class="toast">${extra}</div>` : ""}`;
+    } else if (s === "marks") {
+      field.innerHTML = `<div class="cue">Auf die<br>Plätze</div><div class="hint">Geh in Position</div>`;
+    } else if (s === "set") {
+      field.innerHTML = `<div class="cue">Fertig</div>`;
+    } else if (s === "running") {
+      field.innerHTML = `<div class="clock" id="clock">0,00<small>s</small></div><div class="hint">Irgendwo tippen zum Stoppen</div>`;
+    } else if (s === "false") {
+      field.innerHTML = `<div class="cue">Fehlstart</div><div class="hint">Zu früh getippt. Tippe für einen neuen Versuch.</div>`;
+    } else if (s === "done") {
+      const b = bestFor(dist);
+      const isPb = !b || result < b.ms;
+      field.innerHTML = `${isPb ? `<span class="result-pb">${b ? "Neue Bestzeit" : "Erste Zeit"}</span>` : ""}
+        <div class="clock">${fmt(result)}<small>s</small></div>
+        <div class="result-sub">${dist} m · <b>${kmh(dist, result)} km/h</b>${b && !isPb ? `<br>+${fmt(result - b.ms)} s auf deine Bestzeit` : ""}</div>`;
+    }
+  }
+
+  function startSequence() {
+    audio(); // unlock audio on this tap
+    setState("marks");
+    tone(520, 0.18, 0.4);
+    say("Auf die Plätze");
+    buzz(80);
+    const toSet = rand(4000, 7000);      // time to get into position
+    const toGun = rand(1300, 2800);      // the "set" hold, never the same
+    timers.push(setTimeout(() => {
+      setState("set");
+      tone(780, 0.18, 0.4);
+      say("Fertig");
+      buzz(80);
+      timers.push(setTimeout(fire, toGun));
+    }, toSet));
+  }
+
+  function fire() {
+    gun();
+    buzz(250);
+    t0 = performance.now();
+    setState("running");
+    const clock = document.getElementById("clock");
+    const tick = () => {
+      clock.firstChild.nodeValue = fmt(performance.now() - t0);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    const now = performance.now();
+    if (now - t0 < 800) return; // ignore a tap right at the gun
+    cancelAnimationFrame(raf);
+    result = Math.round(now - t0);
+    tone(900, 0.12, 0.3);
+    buzz(60);
+    setState("done");
+  }
+
+  function falseStart() {
+    clearTimers();
+    try { speechSynthesis.cancel(); } catch {}
+    tone(300, 0.15, 0.4); tone(300, 0.15, 0.4, 0.22);
+    buzz([100, 80, 100]);
+    setState("false");
+  }
+
+  // whole screen is the button while running
+  $("run").addEventListener("pointerdown", (e) => {
+    if (state === "running") { e.preventDefault(); stop(); return; }
+    if (e.target.closest("button")) return;
+    if (!field.contains(e.target)) return;
+    if (state === "idle" || state === "false") startSequence();
+    else if (state === "marks" || state === "set") falseStart();
+  });
+  field.addEventListener("keydown", (e) => {
+    if (e.key !== " " && e.key !== "Enter") return;
+    e.preventDefault();
+    if (state === "running") stop();
+    else if (state === "idle" || state === "false") startSequence();
+    else if (state === "marks" || state === "set") falseStart();
+  });
+
+  $("closeRun").onclick = closeRun;
+  $("discard").onclick = () => setState("idle");
+  $("save").onclick = () => {
+    const at = Date.now();
+    runs.push({ id: "r" + at + "-" + dist, distance: dist, ms: result, at });
+    const ok = persist();
+    setRunHeader();
+    setState("idle", ok ? "✓ Gespeichert" : "Speicher voll – bitte exportieren");
+  };
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !$("run").hidden) lockScreen();
+  });
+
+  // offline support
+  if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    navigator.serviceWorker.register("sw.js").catch(() => { $("offline").hidden = true; });
+  } else {
+    $("offline").hidden = true;
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "Sprintbahn",
+  "short_name": "Sprintbahn",
+  "description": "Sprint-Stoppuhr mit Startschuss und Bestzeiten",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f3f3",
+  "theme_color": "#d8131f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
