@@ -1,11 +1,14 @@
 // Offline support: the app files are stored on the phone, so Sprintbahn starts without internet.
 // Bump VERSION whenever any app file changes, so phones pick up the new files.
-const VERSION = "sprintbahn-v1";
+const VERSION = "sprintbahn-v2";
 const FONTS = "sprintbahn-fonts";
-const APP_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const APP_FILES = ["./", "./index.html", "./plan.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(APP_FILES)).then(() => self.skipWaiting()));
+  // cache: "reload" skips the browser cache, so a new version never mixes with old files
+  e.waitUntil(caches.open(VERSION)
+    .then((c) => c.addAll(APP_FILES.map((u) => new Request(u, { cache: "reload" }))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {

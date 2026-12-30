@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800;1,900&family=Barlow:wght@400;500;600&display=swap">
 <style>
-/* Layout: one narrow column — red start block on top, best times below, data/backup at the bottom; the run screen takes over the whole viewport. Single light theme (white track / red lane). */
+/* Layout: one narrow column — red start block, plan card, best times, backup; plan pages and the run screen cover the whole viewport. Single light theme (white track / red lane). */
 :root {
   --paper: #ffffff;
   --ground: #f6f3f3;
@@ -26,6 +26,7 @@
   --red-deep: #a50c16;
   --red-tint: #fde8e9;
   --good: #1d7a43;
+  --good-tint: #e4f3ea;
   --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
   --body: "Barlow", "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
@@ -45,7 +46,7 @@ body {
 }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
-button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .num { font-variant-numeric: tabular-nums; }
 
 .wrap { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 28px; }
@@ -64,6 +65,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .note button { border: 0; border-radius: 10px; padding: 9px 14px; font-weight: 600; flex: none; }
 .note .primary { background: var(--red); color: #fff; }
 .note .ghost { background: transparent; color: var(--muted); padding: 9px 6px; }
+.hint-box { background: var(--red-tint); color: var(--red-deep); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
 
 /* Start block — lane lines */
 .start {
@@ -120,7 +122,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .runs li.best .rt { color: var(--red); }
 .del { border: 0; background: none; width: 36px; height: 36px; border-radius: 10px; color: var(--muted); font-size: 22px; line-height: 1; }
 .del:hover { background: var(--ground); }
-.confirm { grid-column: 2 / -1; display: flex; gap: 8px; justify-content: flex-end; align-items: center; font-size: 14px; }
+.confirm { grid-column: 2 / -1; display: flex; gap: 8px; justify-content: flex-end; align-items: center; font-size: 14px; flex-wrap: wrap; }
 .confirm button { border: 0; border-radius: 10px; padding: 8px 14px; font-weight: 600; }
 .confirm .yes { background: var(--red); color: #fff; }
 .confirm .no { background: var(--ground); }
@@ -131,11 +133,91 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .table .d { font-family: var(--display); font-weight: 800; font-size: 22px; }
 .table .t { font-family: var(--display); font-weight: 800; font-size: 26px; color: var(--red); text-align: right; font-variant-numeric: tabular-nums; }
 .table .c { font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; }
-.table tr { cursor: pointer; }
+.table.clickable tr { cursor: pointer; }
 
 .empty { padding: 28px 20px; text-align: center; color: var(--muted); display: flex; flex-direction: column; gap: 6px; align-items: center; }
 .empty .lane { width: 120px; height: 34px; border-radius: 8px; background: repeating-linear-gradient(90deg, var(--red-tint) 0 26px, var(--paper) 26px 30px); margin-bottom: 6px; }
 .empty b { color: var(--ink); font-size: 17px; }
+
+/* Plan card on home */
+.plan-card { padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--red); font-weight: 600; }
+.plan-card h3 { margin: 0; font-family: var(--display); font-weight: 900; font-style: italic; font-size: 34px; line-height: .95; text-transform: uppercase; }
+.plan-card p { margin: 0; color: var(--muted); font-size: 15px; }
+.bar { height: 8px; border-radius: 999px; background: var(--ground); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--red); border-radius: 999px; }
+.bar-cap { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.btn-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
+.btn { border: 0; border-radius: 12px; padding: 13px 12px; font-weight: 600; background: var(--ground); }
+.btn.primary { background: var(--red); color: #fff; }
+.btn.dark { background: var(--ink); color: #fff; }
+.btn.full { width: 100%; }
+.btn:disabled { opacity: .45; }
+
+/* Full-screen pages */
+.page { position: fixed; inset: 0; z-index: 15; background: var(--ground); overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.page .wrap { gap: 18px; padding-top: 12px; }
+.page-bar { display: flex; align-items: center; gap: 12px; }
+.back { border: 0; background: var(--paper); border: 1px solid var(--line); height: 42px; border-radius: 12px; padding: 0 14px; font-weight: 600; font-size: 15px; flex: none; }
+.page-title { display: flex; flex-direction: column; gap: 4px; }
+.page-title h2 { margin: 0; font-family: var(--display); font-weight: 900; font-style: italic; font-size: 40px; line-height: .95; text-transform: uppercase; text-wrap: balance; }
+.badge { align-self: flex-start; display: inline-block; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--good-tint); color: var(--good); }
+
+/* Session blocks */
+.block { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.block-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.block h4 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1.05; text-transform: uppercase; }
+.block .meta { font-size: 15px; font-weight: 600; }
+.block .how { margin: 0; font-size: 14px; color: var(--muted); }
+.block .prog { font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.block.complete .prog { color: var(--good); }
+.block.complete { border-color: #bfe0cb; }
+.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.check { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line); }
+.check:first-child { border-top: 0; }
+.tick { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); background: var(--paper); display: grid; place-items: center; padding: 0; font-size: 15px; line-height: 1; color: transparent; }
+.tick[aria-pressed="true"] { background: var(--good); border-color: var(--good); color: #fff; }
+.check-body { min-width: 0; font-size: 15px; }
+.check-body b { font-weight: 600; }
+.check-body .dose { color: var(--red-deep); font-weight: 600; font-variant-numeric: tabular-nums; }
+.check-body details { margin-top: 2px; }
+.check-body summary { font-size: 13px; color: var(--muted); cursor: pointer; }
+.check-body details p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.list-plain { margin: 0; padding-left: 18px; font-size: 15px; display: flex; flex-direction: column; gap: 4px; }
+
+/* Setup */
+.opt-group { display: flex; flex-direction: column; gap: 10px; }
+.opt-group > span { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.opt { border: 2px solid var(--line); background: var(--paper); border-radius: 14px; padding: 14px; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+.opt b { font-family: var(--display); font-weight: 800; font-size: 24px; line-height: 1; text-transform: uppercase; }
+.opt small { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.opt[aria-pressed="true"] { border-color: var(--red); background: var(--red-tint); }
+.opt[aria-pressed="true"] b { color: var(--red-deep); }
+
+/* Overview */
+.week { padding: 4px 0; }
+.week-head { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 16px 6px; gap: 10px; }
+.week-head b { font-family: var(--display); font-weight: 800; font-size: 20px; text-transform: uppercase; }
+.week-head span { font-size: 13px; color: var(--muted); }
+.srow { width: 100%; border: 0; background: none; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 11px 16px; border-top: 1px solid var(--line); align-items: center; }
+.srow .st { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.srow.done .st { color: var(--good); font-weight: 600; }
+.srow.next { background: var(--red-tint); }
+.srow.next .st { color: var(--red-deep); font-weight: 600; }
+.tests td { padding: 11px 12px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; font-size: 15px; }
+.tests th { padding: 10px 12px; white-space: nowrap; font-size: 12px; color: var(--muted); text-align: right; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.tests td:first-child, .tests th:first-child { text-align: left; font-family: var(--display); font-weight: 800; font-size: 20px; }
+.tests th:first-child { font-family: var(--body); font-size: 12px; }
+.tests .gain { color: var(--good); font-weight: 600; }
+.tests .loss { color: var(--red-deep); font-weight: 600; }
+
+/* Science */
+.sci { padding: 16px; display: flex; flex-direction: column; gap: 6px; }
+.sci h4 { margin: 0; font-family: var(--display); font-weight: 800; font-size: 22px; text-transform: uppercase; line-height: 1.05; }
+.sci p { margin: 0; font-size: 15px; }
+.sci .src { font-size: 12.5px; color: var(--muted); }
+.sci .app { font-size: 14px; color: var(--red-deep); font-weight: 600; }
 
 /* Data / backup */
 .data { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -144,10 +226,10 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .data .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .data .row button { border: 1.5px solid var(--line); background: var(--paper); border-radius: 12px; padding: 12px; font-weight: 600; }
 .data .row .primary { background: var(--ink); border-color: var(--ink); color: #fff; }
-.data .msg { font-size: 14px; color: var(--good); font-weight: 600; }
+.msg { font-size: 14px; color: var(--good); font-weight: 600; }
 
 /* Distance sheet */
-.scrim { position: fixed; inset: 0; background: rgba(29, 20, 21, .45); display: flex; align-items: flex-end; justify-content: center; z-index: 10; }
+.scrim { position: fixed; inset: 0; background: rgba(29, 20, 21, .45); display: flex; align-items: flex-end; justify-content: center; z-index: 30; }
 .sheet {
   width: 100%; max-width: 560px; background: var(--paper);
   border-radius: 22px 22px 0 0;
@@ -197,8 +279,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), rgba(255,255,255,.13) calc(25% - 2px) 25%);
 }
 .field > * { position: relative; }
+.field .rep { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; opacity: .9; }
 .field .cue { font-family: var(--display); font-weight: 900; font-style: italic; font-size: clamp(44px, 13vw, 92px); line-height: .92; text-transform: uppercase; }
-.field .hint { font-size: 17px; opacity: .9; max-width: 22ch; }
+.field .hint { font-size: 17px; opacity: .9; max-width: 24ch; }
 .field .clock { font-family: var(--display); font-weight: 900; font-size: clamp(84px, 27vw, 200px); line-height: .9; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .field .clock small { font-size: .32em; font-weight: 600; margin-left: .08em; }
 
@@ -208,15 +291,19 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 .field[data-state="running"]::before { background: repeating-linear-gradient(90deg, transparent 0 calc(25% - 2px), var(--red-tint) calc(25% - 2px) 25%); }
 .field[data-state="running"] .hint { color: var(--muted); }
 .field[data-state="false"] { background: var(--red-deep); }
-.field[data-state="done"] { background: var(--paper); color: var(--ink); border: 3px solid var(--line); cursor: default; }
-.field[data-state="done"]::before { display: none; }
+.field[data-state="done"], .field[data-state="blockdone"] { background: var(--paper); color: var(--ink); border: 3px solid var(--line); cursor: default; }
+.field[data-state="done"]::before, .field[data-state="blockdone"]::before, .field[data-state="rest"]::before { display: none; }
+.field[data-state="blockdone"] .cue { color: var(--good); }
+.field[data-state="rest"] { background: var(--ink); cursor: default; }
+.field[data-state="rest"] .clock { color: #fff; }
 
 .result-pb { display: inline-block; background: var(--red); color: #fff; font-weight: 600; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; padding: 6px 12px; border-radius: 999px; }
 .result-sub { color: var(--muted); font-size: 16px; }
 .result-sub b { color: var(--ink); }
+.drop { background: var(--red-tint); color: var(--red-deep); border-radius: 12px; padding: 10px 14px; font-size: 15px; font-weight: 600; max-width: 30ch; }
 .actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; }
-.actions button { border: 0; border-radius: 16px; padding: 18px 10px; font-family: var(--display); font-weight: 800; font-size: 24px; text-transform: uppercase; }
-.actions .discard { background: var(--ground); color: var(--ink); }
+.actions.one { grid-template-columns: 1fr; }
+.actions button { border: 0; border-radius: 16px; padding: 18px 10px; font-family: var(--display); font-weight: 800; font-size: 24px; text-transform: uppercase; background: var(--ground); color: var(--ink); }
 .actions .save { background: var(--red); color: #fff; font-style: italic; font-weight: 900; }
 .toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: #fff; color: var(--good); font-weight: 600; padding: 8px 14px; border-radius: 999px; font-size: 15px; white-space: nowrap; }
 
@@ -245,10 +332,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   </div>
 
   <button class="start" id="newSprint" type="button">
-    <span class="kicker">Auf die Bahn</span>
+    <span class="kicker">Freier Lauf</span>
     <span class="big">Neuer<br>Sprint</span>
     <span class="arrow" aria-hidden="true">→</span>
   </button>
+
+  <section class="sec" aria-labelledby="planH">
+    <h2 id="planH">Trainingsplan</h2>
+    <div class="panel plan-card" id="planCard"></div>
+  </section>
 
   <section class="sec" aria-labelledby="bestH">
     <h2 id="bestH">Bestzeiten</h2>
@@ -270,6 +362,117 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   </section>
 </div>
 
+<!-- Plan setup -->
+<div class="page" id="setupPage" hidden>
+  <div class="wrap">
+    <div class="page-bar"><button class="back" type="button" data-back>← Zurück</button></div>
+    <div class="page-title"><span class="eyebrow">8 Wochen</span><h2>Plan einrichten</h2></div>
+    <div class="opt-group">
+      <span>Ziel</span>
+      <div class="opts" id="optGoal">
+        <button class="opt" type="button" data-v="kurz"><b>Kurzsprint</b><small>30–100 m: Start, Beschleunigung und Topspeed</small></button>
+        <button class="opt" type="button" data-v="lang"><b>Langsprint</b><small>100–200 m: zusätzlich Sprint-Ausdauer und Tempoläufe</small></button>
+      </div>
+    </div>
+    <div class="opt-group">
+      <span>Trainingstage pro Woche</span>
+      <div class="opts" id="optDays">
+        <button class="opt" type="button" data-v="3"><b>3 Tage</b><small>2 schnelle Einheiten + 1 Kraft-Tag. Empfohlen.</small></button>
+        <button class="opt" type="button" data-v="2"><b>2 Tage</b><small>Kraft kommt direkt nach den Sprints dazu.</small></button>
+      </div>
+    </div>
+    <div class="opt-group">
+      <span>Krafttraining</span>
+      <div class="opts" id="optGym">
+        <button class="opt" type="button" data-v="1"><b>Studio</b><small>Mit Langhantel: Kniebeuge, Kreuzheben, Hip Thrust</small></button>
+        <button class="opt" type="button" data-v="0"><b>Zuhause</b><small>Ohne Geräte, später mit Rucksack als Gewicht</small></button>
+      </div>
+    </div>
+    <p class="hint-box" id="setupHint"></p>
+    <button class="go" id="planStart" type="button">Plan starten</button>
+  </div>
+</div>
+
+<!-- Session -->
+<div class="page" id="sessionPage" hidden>
+  <div class="wrap" id="sessionWrap"></div>
+</div>
+
+<!-- Plan overview -->
+<div class="page" id="overviewPage" hidden>
+  <div class="wrap" id="overviewWrap"></div>
+</div>
+
+<!-- Science -->
+<div class="page" id="sciencePage" hidden>
+  <div class="wrap">
+    <div class="page-bar"><button class="back" type="button" data-back>← Zurück</button></div>
+    <div class="page-title"><span class="eyebrow">Die Studien dahinter</span><h2>Warum dieser Plan?</h2></div>
+
+    <div class="panel sci">
+      <h4>Sprinten selbst bringt am meisten</h4>
+      <p>Eine Übersicht über 48 Studien mit 1.485 Sportlern: Wer gezielt Sprints trainiert, wird im Schnitt gut 3 % schneller. Kraft- und Sprungtraining allein bringt weniger, zusammen mit Sprints aber auf den ersten 10 m bis knapp 3 %.</p>
+      <p class="app">Im Plan: jede Woche 2 schnelle Einheiten, Kraft und Sprünge kommen dazu.</p>
+      <p class="src">Rumpf et al. 2016, J Strength Cond Res (PMID 26492101)</p>
+    </div>
+
+    <div class="panel sci">
+      <h4>Wenige Läufe, Vollgas, lange Pausen</h4>
+      <p>Für Beschleunigung: 10–50 m mit über 98 % Tempo, 2–7 Min Pause, insgesamt 100–300 m pro Einheit. Für Topspeed: fliegende 10–30 m, 50–150 m pro Einheit. Faustregel der Trainer: 1–2 Minuten Pause pro Sekunde Vollgas. Die Einheit ist vorbei, sobald die Zeiten schlechter werden oder die Technik nachlässt. Zwischen zwei schnellen Einheiten liegen 48–72 Stunden.</p>
+      <p class="app">In der App: Pausentimer nach dieser Regel, Hinweis wenn du langsamer wirst, Hinweis wenn die letzte schnelle Einheit weniger als 48 Std her ist.</p>
+      <p class="src">Haugen et al. 2019, Sports Med Open (PMC6872694)</p>
+    </div>
+
+    <div class="panel sci">
+      <h4>Entweder schnell oder locker</h4>
+      <p>Sprinter laufen entweder mit mindestens 95 % oder unter 70 % ihres Tempos, kaum dazwischen. Lockere Tempoläufe über 100–300 m mit 60–70 % gehören dazu, am besten auf Rasen.</p>
+      <p class="app">Im Plan: Tempoläufe im Langsprint-Plan, alles andere ist Vollgas.</p>
+      <p class="src">Haugen et al. 2019 (PMC6872694). Die Autoren schreiben selbst, dass das Praxiswissen ist und kaum in Studien verglichen wurde.</p>
+    </div>
+
+    <div class="panel sci">
+      <h4>Stärkere Beine, schnellere Sprints</h4>
+      <p>15 Studien mit 510 Personen: Wer bei der Kniebeuge stärker wird, wird auch schneller, im Schnitt um 3,1 %. Mehr Krafteinheiten pro Woche und längere Pausen zwischen den Sätzen hingen mit mehr Verbesserung zusammen. Sprinter trainieren Kraft 2–3 Mal pro Woche, in Phasen: erst Aufbau, dann schwer, dann explosiv.</p>
+      <p class="app">Im Plan: Woche 1–3 Aufbau, Woche 5–7 schwer, Woche 8 leicht und explosiv.</p>
+      <p class="src">Seitz et al. 2014, Sports Med (PMID 25059334); Haugen et al. 2019</p>
+    </div>
+
+    <div class="panel sci">
+      <h4>Sprünge, vor allem nach vorne</h4>
+      <p>26 Studien zu Sprungtraining: Am meisten brachte es bei Programmen unter 10 Wochen, mit mindestens 15 Einheiten und über 80 Sprüngen pro Einheit. Verschiedene Sprungarten zu mischen und nach vorne zu springen war besser als nur eine Sprungart. Zusatzgewicht brachte nichts extra.</p>
+      <p class="app">Im Plan: 15 Sprung-Einheiten in 8 Wochen, bis gut 100 Bodenkontakte, gemischt aus Pogo-Sprüngen, Weitsprüngen, Sprunglauf und einbeinigen Sprüngen.</p>
+      <p class="src">Sáez de Villarreal et al. 2012, J Strength Cond Res (PMID 22240550)</p>
+    </div>
+
+    <div class="panel sci">
+      <h4>Bergsprints</h4>
+      <p>Hockeyspieler wurden nach 4 Wochen mit Bergsprints auf gerader Strecke etwa 3 % schneller. In einer anderen Studie stieg der Topspeed nach 6 Wochen Training auf leichter Steigung (3 Einheiten pro Woche) um 3,7 %.</p>
+      <p class="app">Im Plan: Bergsprints in den ersten Wochen des Kurzsprint-Plans.</p>
+      <p class="src">Jakeman et al. 2016, J Strength Cond Res (PMID 26863586); Bissas et al. 2022, J Strength Cond Res (PMID 32032229)</p>
+    </div>
+
+    <div class="panel sci">
+      <h4>Nordic Curls gegen Zerrungen</h4>
+      <p>15 Studien mit 8.459 Sportlern: Programme mit Nordic Curls haben die Zahl der Zerrungen an der Oberschenkelrückseite etwa halbiert. Im bekanntesten Versuch mit Fußballern wurde die Übung 10 Wochen lang gesteigert und danach einmal pro Woche gemacht: 3,8 statt 13,1 Verletzungen pro 100 Spieler und Saison. Eine spätere Neubewertung hält die Beweislage für unsicherer.</p>
+      <p class="app">Im Plan: jede Woche, langsam gesteigert. Die Übung dauert nur ein paar Minuten.</p>
+      <p class="src">van Dyk et al. 2019, Br J Sports Med (PMID 30808663); Petersen et al. 2011, Am J Sports Med (PMID 21825112); Impellizzeri et al. 2021, J Clin Epidemiol (PMID 34520846)</p>
+    </div>
+
+    <div class="panel sci">
+      <h4>Belastung in Wellen</h4>
+      <p>Viele Sprinttrainer arbeiten mit 2–3 harten Wochen und dann 1 leichten. Vor einem Wettkampf wird der Umfang über 2–3 Wochen um 40–60 % reduziert, das Tempo bleibt gleich hoch.</p>
+      <p class="app">Im Plan: Woche 4 ist leicht und endet mit einem Test. Woche 8 ist der Taper mit dem Endtest.</p>
+      <p class="src">Haugen et al. 2019 (PMC6872694)</p>
+    </div>
+
+    <div class="panel sci">
+      <h4>Was nicht aus Studien kommt</h4>
+      <p>Die Warnung bei 5 % langsameren Zeiten ist eine Faustregel der App. Haugen nennt keine feste Grenze. Beim Stoppen mit dem Handy steckt außerdem deine Reaktion beim Tippen in jeder Zeit, deshalb ist die Grenze nicht enger.</p>
+      <p>Der Plan ersetzt keinen Arzt und keinen Trainer. Bei Schmerzen, vor allem hinten am Oberschenkel oder an der Achillessehne, sofort aufhören.</p>
+    </div>
+  </div>
+</div>
+
 <div class="scrim" id="scrim" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetH">
     <h3 id="sheetH">Wie weit?</h3>
@@ -289,16 +492,18 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     <div class="run-dist num" id="runDist"></div>
   </div>
   <div class="field" id="field" data-state="idle" role="button" tabindex="0" aria-live="polite"></div>
-  <div class="actions" id="actions" hidden>
-    <button class="discard" id="discard" type="button">Verwerfen</button>
-    <button class="save" id="save" type="button">Speichern</button>
-  </div>
+  <div class="actions" id="actions" hidden></div>
 </div>
 
+<script src="plan.js"></script>
 <script>
 (() => {
   const PRESETS = [30, 40, 50, 60, 100, 200];
+  const P = window.SprintPlan;
   const $ = (id) => document.getElementById(id);
+  // escape text for HTML and keep numbers on the same line as their unit ("20 m", "2 × 5")
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))
+    .replace(/(\d) (m|Min|Std|%)(?![\wäöü])/g, "$1\u00a0$2").replace(/(\d) × (\d)/g, "$1\u00a0×\u00a0$2");
   const LS = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
@@ -308,10 +513,17 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   let runs = LS.get("sb_runs", []);
   let lastExportAt = LS.get("sb_last_export", 0);
   let filter = LS.get("sb_filter", null);
+  let plan = LS.get("sb_plan", null);
+  let weeks = plan ? P.build(plan) : null;
 
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch {}
 
   const persist = () => LS.set("sb_runs", runs);
+  function savePlan() {
+    if (plan) plan.changed = Date.now();
+    LS.set("sb_plan", plan);
+    weeks = plan ? P.build(plan) : null;
+  }
 
   function fmt(ms) {
     const s = ms / 1000;
@@ -320,7 +532,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     return m + ":" + (s - m * 60).toFixed(2).padStart(5, "0").replace(".", ",");
   }
   const kmh = (dist, ms) => (dist / (ms / 1000) * 3.6).toFixed(1).replace(".", ",");
+  const mins = (sec) => sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")} Min` : `${sec / 60} Min`;
   const dateFmt = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short", year: "numeric" });
+  const shortDate = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short" });
   const timeFmt = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
   const dayKey = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 
@@ -330,21 +544,45 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     return b;
   }
 
+  // ---------- plan helpers ----------
+  const sessions = () => weeks ? weeks.flatMap((w) => w.sessions) : [];
+  const findSession = (key) => sessions().find((s) => s.key === key);
+  const nextSession = () => sessions().find((s) => !plan.done[s.key]);
+  const srcOf = (key, bi) => `${plan.pid}:${key}:${bi}`;
+  const repsDone = (key, bi) => ((plan.prog[key] || {})[bi]) || 0;
+  const isChecked = (key, id) => (plan.checks[key] || []).includes(id);
+
+  function lastFastAt() {
+    let t = 0;
+    for (const s of sessions()) if (s.fast && plan.done[s.key] > t) t = plan.done[s.key];
+    return t;
+  }
+  function restWarning(s) {
+    if (!s || !s.fast || plan.done[s.key]) return "";
+    const t = lastFastAt();
+    if (!t) return "";
+    const h = (Date.now() - t) / 3600000;
+    if (h >= 44) return "";
+    return `Deine letzte schnelle Einheit war vor ${Math.max(1, Math.round(h))} Std. Studien empfehlen 48–72 Std Pause zwischen schnellen Einheiten. Mach heute lieber Pause.`;
+  }
+
   // ---------- export / import ----------
   const unexported = () => runs.filter((r) => r.at > lastExportAt);
+  const planUnsaved = () => !!(plan && plan.changed > lastExportAt);
 
   function toCsv() {
-    const head = "Datum;Uhrzeit;Distanz (m);Zeit (s);km/h;Zeitstempel";
+    const head = "Datum;Uhrzeit;Distanz (m);Zeit (s);km/h;Zeitstempel;Einheit";
     const rows = [...runs].sort((a, b) => a.at - b.at).map((r) =>
-      [dayKey(r.at), timeFmt.format(r.at), r.distance, (r.ms / 1000).toFixed(2).replace(".", ","), kmh(r.distance, r.ms), r.at].join(";"));
-    return "﻿" + [head, ...rows].join("\r\n") + "\r\n";
+      [dayKey(r.at), timeFmt.format(r.at), r.distance, (r.ms / 1000).toFixed(2).replace(".", ","), kmh(r.distance, r.ms), r.at, r.src || ""].join(";"));
+    if (plan) rows.push("#PLAN;" + JSON.stringify(plan));
+    return "\ufeff" + [head, ...rows].join("\r\n") + "\r\n";
   }
 
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
-  // Must run inside a tap. Saves a full backup file (all runs), named after today.
+  // Must run inside a tap. Saves a full backup file (all runs + plan), named after today.
   async function doExport() {
-    if (!runs.length) return false;
+    if (!runs.length && !plan) return false;
     const name = `sprintbahn-${dayKey(Date.now())}.csv`;
     const blob = new Blob([toCsv()], { type: "text/csv" });
     const mark = () => { lastExportAt = Date.now(); LS.set("sb_last_export", lastExportAt); renderData(); };
@@ -352,7 +590,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     const file = typeof File === "function" ? new File([blob], name, { type: "text/csv" }) : null;
     if (isIOS && file && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: name }); mark(); return true; }
-      catch (e) { if (e && e.name === "AbortError") return false; /* fall through to download */ }
+      catch (e) { if (e && e.name === "AbortError") return false; }
     }
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -365,8 +603,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
 
   function importCsv(text) {
     const seen = new Set(runs.map((r) => r.at + "|" + r.distance));
-    let added = 0;
-    for (const line of text.replace(/^﻿/, "").split(/\r?\n/).slice(1)) {
+    let added = 0, planRestored = false;
+    for (const line of text.replace(/^\ufeff/, "").split(/\r?\n/).slice(1)) {
+      if (line.startsWith("#PLAN;")) {
+        if (!plan) { try { const p = JSON.parse(line.slice(6)); if (p && p.goal && p.pid) { plan = p; LS.set("sb_plan", plan); weeks = P.build(plan); planRestored = true; } } catch {} }
+        continue;
+      }
       const c = line.split(";");
       if (c.length < 6) continue;
       const distance = Number(c[2]), ms = Math.round(Number(c[3].replace(",", ".")) * 1000), at = Number(c[5]);
@@ -374,11 +616,13 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
       const key = at + "|" + distance;
       if (seen.has(key)) continue;
       seen.add(key);
-      runs.push({ id: "r" + at + "-" + distance, distance, ms, at });
+      const r = { id: "r" + at + "-" + distance, distance, ms, at };
+      if (c[6]) r.src = c[6];
+      runs.push(r);
       added++;
     }
     persist();
-    return added;
+    return { added, planRestored };
   }
 
   function flash(msg) {
@@ -387,27 +631,33 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     clearTimeout(flash.t); flash.t = setTimeout(() => { m.hidden = true; }, 4000);
   }
 
-  $("exportBtn").onclick = async () => { if (!runs.length) return flash("Noch nichts zu exportieren."); if (await doExport()) flash("Exportiert."); };
+  $("exportBtn").onclick = async () => { if (!runs.length && !plan) return flash("Noch nichts zu exportieren."); if (await doExport()) flash("Exportiert."); };
   $("exportNow").onclick = async () => { if (await doExport()) flash("Exportiert."); };
   $("importBtn").onclick = () => $("importFile").click();
   $("importFile").onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = "";
     if (!f) return;
-    const n = importCsv(await f.text());
+    const { added, planRestored } = importCsv(await f.text());
     render();
-    flash(n ? `${n} ${n === 1 ? "Lauf" : "Läufe"} importiert.` : "Keine neuen Läufe in der Datei gefunden.");
+    const parts = [];
+    if (added) parts.push(`${added} ${added === 1 ? "Lauf" : "Läufe"} importiert`);
+    if (planRestored) parts.push("Trainingsplan wiederhergestellt");
+    flash(parts.length ? parts.join(", ") + "." : "Keine neuen Daten in der Datei gefunden.");
   };
 
   function renderData() {
     const left = unexported();
-    $("dataInfo").innerHTML = runs.length
-      ? `${runs.length} ${runs.length === 1 ? "Lauf" : "Läufe"} auf diesem Handy. Letzter Export: <b>${lastExportAt ? dateFmt.format(lastExportAt) + ", " + timeFmt.format(lastExportAt) + " Uhr" : "noch nie"}</b>. Nach jedem Training wird automatisch eine Datei mit allen Zeiten gespeichert.`
+    $("dataInfo").innerHTML = runs.length || plan
+      ? `${runs.length} ${runs.length === 1 ? "Lauf" : "Läufe"} auf diesem Handy${plan ? " plus dein Trainingsplan" : ""}. Letzter Export: <b>${lastExportAt ? dateFmt.format(lastExportAt) + ", " + timeFmt.format(lastExportAt) + " Uhr" : "noch nie"}</b>. Nach jedem Training wird automatisch eine Datei mit allem gespeichert.`
       : "Deine Zeiten werden nur auf diesem Handy gespeichert. Nach jedem Trainingstag sichert die App sie als Datei, die du in Excel öffnen oder hier wieder importieren kannst.";
     const note = $("exportNote");
     if (left.length) {
-      const days = [...new Set(left.map((r) => dayKey(r.at)))];
+      const days = new Set(left.map((r) => dayKey(r.at)));
       const oldest = Math.min(...left.map((r) => r.at));
-      $("exportNoteText").innerHTML = `<b>Training nicht gesichert</b>${left.length} ${left.length === 1 ? "Lauf" : "Läufe"} seit ${days.length > 1 ? dateFmt.format(oldest) : "dem letzten Export"} noch nicht exportiert.`;
+      $("exportNoteText").innerHTML = `<b>Training nicht gesichert</b>${left.length} ${left.length === 1 ? "Lauf" : "Läufe"} seit ${days.size > 1 ? dateFmt.format(oldest) : "dem letzten Export"} noch nicht exportiert.`;
+      note.hidden = false;
+    } else if (planUnsaved()) {
+      $("exportNoteText").innerHTML = "<b>Fortschritt nicht gesichert</b>Dein Trainingsplan hat sich seit dem letzten Export geändert.";
       note.hidden = false;
     } else note.hidden = true;
   }
@@ -416,6 +666,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   let confirmId = null;
 
   function render() {
+    renderPlanCard();
     const dists = [...new Set(runs.map((r) => r.distance))].sort((a, b) => a - b);
     if (filter != null && !dists.includes(filter)) filter = null;
 
@@ -436,15 +687,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     const board = $("board");
     board.innerHTML = "";
     if (!runs.length) {
-      board.innerHTML = '<div class="empty"><div class="lane"></div><b>Noch keine Sprints</b><span>Tippe oben auf „Neuer Sprint“. Deine Bestzeiten erscheinen dann hier, sortiert nach Distanz.</span></div>';
-    } else if (filter == null) renderOverview(board, dists);
+      board.innerHTML = '<div class="empty"><div class="lane"></div><b>Noch keine Sprints</b><span>Starte einen freien Lauf oder eine Einheit aus deinem Plan. Deine Bestzeiten erscheinen dann hier, sortiert nach Distanz.</span></div>';
+    } else if (filter == null) renderOverviewTable(board, dists);
     else renderDistance(board, filter);
     renderData();
   }
 
-  function renderOverview(board, dists) {
+  function renderOverviewTable(board, dists) {
     const t = document.createElement("table");
-    t.className = "table";
+    t.className = "table clickable";
     for (const d of dists) {
       const b = bestFor(d);
       const n = runs.filter((r) => r.distance === d).length;
@@ -481,7 +732,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
         li.querySelector(".yes").onclick = () => { confirmId = null; runs = runs.filter((x) => x.id !== r.id); persist(); render(); };
       } else {
         li.innerHTML = `<span class="rank num">${i + 1}</span>
-          <span class="when"><b>${dateFmt.format(r.at)}</b>${timeFmt.format(r.at)} Uhr · ${kmh(d, r.ms)} km/h</span>
+          <span class="when"><b>${dateFmt.format(r.at)}</b>${timeFmt.format(r.at)} Uhr · ${kmh(d, r.ms)} km/h${r.src ? " · Plan" : ""}</span>
           <span class="rt">${fmt(r.ms)}</span>
           <button class="del" type="button" aria-label="Lauf löschen">×</button>`;
         li.querySelector(".del").onclick = () => { confirmId = r.id; render(); };
@@ -521,6 +772,284 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     return wrap;
   }
 
+  // ---------- plan card ----------
+  function blockSummary(s) {
+    return s.blocks.filter((b) => b.type === "run").map((b) => `${b.reps} × ${b.dist} m`).join(" · ")
+      || s.blocks.filter((b) => b.type === "list").map((b) => b.title.split(" ·")[0]).join(" · ");
+  }
+
+  function renderPlanCard() {
+    const c = $("planCard");
+    if (!plan) {
+      c.innerHTML = `<span class="eyebrow">8 Wochen · nach Sportstudien</span>
+        <h3>Schneller werden</h3>
+        <p>Sprints, Kraft und Sprünge in einem Plan. Die App führt dich durch jede Einheit, mit Startschuss, Pausentimer und Tests in Woche 1, 4 und 8.</p>
+        <button class="btn primary full" id="planSetup" type="button">Plan einrichten</button>`;
+      $("planSetup").onclick = openSetup;
+      return;
+    }
+    const all = sessions();
+    const done = all.filter((s) => plan.done[s.key]).length;
+    const next = nextSession();
+    const pct = Math.round(done / all.length * 100);
+    const meta = `${P.PLANS[plan.goal].name} · ${plan.days}× pro Woche`;
+    if (!next) {
+      c.innerHTML = `<span class="eyebrow">${meta}</span>
+        <h3>Plan geschafft</h3>
+        <p>Alle 8 Wochen sind erledigt. Schau dir deine Testergebnisse an und starte danach einen neuen Plan.</p>
+        <div class="btn-row"><button class="btn primary" id="planOverview" type="button">Ergebnisse ansehen</button><button class="btn" id="planNew" type="button">Neuer Plan</button></div>`;
+      $("planOverview").onclick = openOverview;
+      $("planNew").onclick = openSetup;
+      return;
+    }
+    const w = weeks[next.week - 1];
+    const warn = restWarning(next);
+    c.innerHTML = `<span class="eyebrow">Woche ${next.week} von 8 · ${esc(w.phase)}</span>
+      <h3>${esc(next.title)}</h3>
+      <p>Einheit ${next.idx} von ${w.sessions.length} · ${esc(blockSummary(next))}</p>
+      ${warn ? `<div class="hint-box">${esc(warn)}</div>` : ""}
+      <div><div class="bar"><i style="width:${pct}%"></i></div></div>
+      <div class="bar-cap"><span>${done} von ${all.length} Einheiten</span><span>${esc(meta)}</span></div>
+      <div class="btn-row"><button class="btn primary" id="planGo" type="button">Einheit öffnen</button><button class="btn" id="planOverview" type="button">Ganzer Plan</button></div>`;
+    $("planGo").onclick = () => openSession(next.key);
+    $("planOverview").onclick = openOverview;
+  }
+
+  // ---------- pages ----------
+  const PAGES = ["setupPage", "sessionPage", "overviewPage", "sciencePage"];
+  let pageStack = [];
+  function showPage(id) {
+    PAGES.forEach((p) => { $(p).hidden = p !== id; });
+    $("home").hidden = !!id;
+    if (id) $(id).scrollTop = 0;
+  }
+  function pushPage(id) { if (pageStack[pageStack.length - 1] !== id) pageStack.push(id); showPage(id); }
+  function popPage() {
+    pageStack.pop();
+    const prev = pageStack[pageStack.length - 1];
+    if (prev === "overviewPage") renderOverview();
+    if (prev === "sessionPage" && openKey) renderSession(openKey);
+    showPage(prev || null);
+    if (!prev) render();
+  }
+  function goHome() { pageStack = []; showPage(null); render(); window.scrollTo(0, 0); }
+  document.querySelectorAll("[data-back]").forEach((b) => { b.onclick = popPage; });
+
+  // ---------- setup ----------
+  const setup = { goal: "kurz", days: 3, gym: 1 };
+  function paintSetup() {
+    const mark = (id, val) => $(id).querySelectorAll(".opt").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === String(val))));
+    mark("optGoal", setup.goal); mark("optDays", setup.days); mark("optGym", setup.gym);
+    $("setupHint").textContent = setup.days === 3
+      ? "Zum Beispiel Montag schnell, Mittwoch Kraft, Freitag schnell. Zwischen den schnellen Einheiten sollten mindestens 48 Std liegen."
+      : "Zum Beispiel Dienstag und Freitag. Zwischen den beiden Einheiten sollten mindestens 48 Std liegen.";
+  }
+  $("optGoal").onclick = (e) => { const b = e.target.closest(".opt"); if (b) { setup.goal = b.dataset.v; paintSetup(); } };
+  $("optDays").onclick = (e) => { const b = e.target.closest(".opt"); if (b) { setup.days = Number(b.dataset.v); paintSetup(); } };
+  $("optGym").onclick = (e) => { const b = e.target.closest(".opt"); if (b) { setup.gym = Number(b.dataset.v); paintSetup(); } };
+  function openSetup() {
+    if (plan) { setup.goal = plan.goal; setup.days = plan.days; setup.gym = plan.gym ? 1 : 0; }
+    $("planStart").textContent = "Plan starten";
+    $("planStart").onclick = startNewPlan;
+    paintSetup(); pushPage("setupPage");
+  }
+  $("planStart").onclick = () => {
+    plan = { pid: Date.now().toString(36), goal: setup.goal, days: setup.days, gym: !!setup.gym, start: Date.now(), done: {}, prog: {}, checks: {} };
+    savePlan();
+    const first = sessions()[0];
+    pageStack = [];
+    openSession(first.key);
+  };
+
+  // ---------- session page ----------
+  let openKey = null;
+  function openSession(key) { openKey = key; renderSession(key); pushPage("sessionPage"); }
+
+  function blockDone(s, bi) {
+    const b = s.blocks[bi];
+    if (b.type === "run") return repsDone(s.key, bi) >= b.reps;
+    if (b.type === "list") return b.items.every((_, ii) => isChecked(s.key, `${bi}.${ii}`));
+    if (b.type === "warmup") return b.steps.every((_, ii) => isChecked(s.key, `${bi}.${ii}`));
+    return isChecked(s.key, String(bi));
+  }
+
+  function toggleCheck(key, id) {
+    const arr = plan.checks[key] || (plan.checks[key] = []);
+    const i = arr.indexOf(id);
+    if (i >= 0) arr.splice(i, 1); else arr.push(id);
+    savePlan();
+  }
+
+  function tick(key, id, label) {
+    const on = isChecked(key, id);
+    return `<button class="tick" type="button" data-tick="${id}" aria-pressed="${on}" aria-label="${esc(label)} erledigt">✓</button>`;
+  }
+
+  function renderSession(key) {
+    const s = findSession(key);
+    const w = weeks[s.week - 1];
+    const doneAt = plan.done[key];
+    const warn = restWarning(s);
+    let html = `<div class="page-bar"><button class="back" type="button" id="sessBack">← Zurück</button></div>
+      <div class="page-title"><span class="eyebrow">Woche ${s.week} · Einheit ${s.idx} von ${w.sessions.length} · ${esc(w.phase)}</span>
+      <h2>${esc(s.title)}</h2>
+      ${doneAt ? `<span class="badge">Erledigt am ${dateFmt.format(doneAt)}</span>` : ""}</div>
+      ${warn ? `<div class="hint-box">${esc(warn)}</div>` : ""}`;
+
+    s.blocks.forEach((b, bi) => {
+      const complete = blockDone(s, bi);
+      if (b.type === "warmup") {
+        html += `<div class="panel block${complete ? " complete" : ""}"><div class="block-head"><h4>${esc(b.title)}</h4></div><ul class="checks">` +
+          b.steps.map((st, ii) => `<li class="check">${tick(key, `${bi}.${ii}`, st)}<div class="check-body">${esc(st)}</div></li>`).join("") + "</ul></div>";
+      } else if (b.type === "run") {
+        const n = repsDone(key, bi);
+        const times = runs.filter((r) => r.src === srcOf(key, bi)).map((r) => r.ms);
+        const bestTxt = times.length ? ` · Beste: ${fmt(Math.min(...times))} s` : "";
+        const label = n >= b.reps ? "Nochmal öffnen" : n ? `Weiter mit Lauf ${n + 1}` : "Starten";
+        html += `<div class="panel block${complete ? " complete" : ""}">
+          <div class="block-head"><h4>${esc(b.title)}</h4><span class="prog">${Math.min(n, b.reps)} / ${b.reps}</span></div>
+          <div class="meta num">${esc(`${b.reps} × ${b.dist} m · Pause ${mins(b.rest)}${b.mode === "timed" ? " · wird gestoppt" : " · nur zählen"}${bestTxt}`)}</div>
+          <p class="how">${esc(b.how)}</p>
+          <button class="btn ${complete ? "" : "primary"} full" type="button" data-run="${bi}">${label}</button></div>`;
+      } else if (b.type === "list") {
+        html += `<div class="panel block${complete ? " complete" : ""}"><div class="block-head"><h4>${esc(b.title)}</h4></div>
+          ${b.note ? `<p class="how">${esc(b.note)}</p>` : ""}<ul class="checks">` +
+          b.items.map((it, ii) => {
+            const ex = P.EX[it.ex];
+            return `<li class="check">${tick(key, `${bi}.${ii}`, ex.name)}<div class="check-body"><b>${esc(ex.name)}</b> · <span class="dose">${it.sets} × ${esc(it.reps)}</span>
+              <details><summary>So geht's</summary><p>${esc(ex.how)}</p></details></div></li>`;
+          }).join("") + "</ul></div>";
+      } else if (b.type === "cool") {
+        html += `<div class="panel block${complete ? " complete" : ""}"><ul class="checks"><li class="check">${tick(key, String(bi), b.title)}<div class="check-body"><b>${esc(b.title)}</b><br>${esc(b.text)}</div></li></ul></div>`;
+      }
+    });
+
+    html += doneAt
+      ? `<button class="btn full" type="button" id="sessUndo">Als nicht erledigt markieren</button>`
+      : `<button class="go" type="button" id="sessDone">Einheit abschließen</button>`;
+    html += `<button class="cancel" type="button" id="sessWhy">Warum ist die Einheit so aufgebaut?</button>`;
+
+    const wrap = $("sessionWrap");
+    wrap.innerHTML = html;
+    $("sessBack").onclick = popPage;
+    $("sessWhy").onclick = () => pushPage("sciencePage");
+    wrap.querySelectorAll("[data-tick]").forEach((b) => {
+      b.onclick = () => { toggleCheck(key, b.dataset.tick); renderSession(key); };
+    });
+    wrap.querySelectorAll("[data-run]").forEach((b) => {
+      b.onclick = () => startBlock(key, Number(b.dataset.run));
+    });
+    if ($("sessDone")) $("sessDone").onclick = async () => {
+      plan.done[key] = Date.now();
+      savePlan();
+      goHome();
+      // end of training: save the backup file (this tap allows it)
+      if (await doExport()) flash("Einheit gespeichert und gesichert.");
+    };
+    if ($("sessUndo")) $("sessUndo").onclick = () => { delete plan.done[key]; savePlan(); renderSession(key); };
+  }
+
+  // ---------- overview page ----------
+  let confirmEnd = false;
+  function openOverview() { confirmEnd = false; renderOverview(); pushPage("overviewPage"); }
+
+  function testTable() {
+    const testSessions = sessions().filter((s) => s.test);
+    const dists = P.PLANS[plan.goal].tests.map(([d]) => d);
+    const best = (s, d) => {
+      const prefix = `${plan.pid}:${s.key}:`;
+      const t = runs.filter((r) => r.distance === d && r.src && r.src.startsWith(prefix)).map((r) => r.ms);
+      return t.length ? Math.min(...t) : null;
+    };
+    if (!testSessions.some((s) => dists.some((d) => best(s, d)))) {
+      return `<p class="how" style="padding:16px;margin:0;color:var(--muted)">Noch keine Testzeiten. Der erste Test ist gleich die erste Einheit, damit du später siehst, wie viel schneller du geworden bist.</p>`;
+    }
+    let h = `<table class="table tests"><thead><tr><th>Distanz</th>${testSessions.map((s) => `<th>Wo.&nbsp;${s.week}</th>`).join("")}<th>Plus</th></tr></thead><tbody>`;
+    for (const d of dists) {
+      const vals = testSessions.map((s) => best(s, d));
+      const first = vals.find((v) => v), last = [...vals].reverse().find((v) => v);
+      let diff = "–";
+      if (first && last && first !== last) {
+        const pct = (first - last) / first * 100;
+        diff = `<span class="${pct >= 0 ? "gain" : "loss"}">${pct >= 0 ? "−" : "+"}${fmt(Math.abs(first - last))} s</span>`;
+      }
+      h += `<tr><td>${d} m</td>${vals.map((v) => `<td>${v ? fmt(v) : "–"}</td>`).join("")}<td>${diff}</td></tr>`;
+    }
+    return h + "</tbody></table>";
+  }
+
+  function renderOverview() {
+    const next = nextSession();
+    const cfg = `${P.PLANS[plan.goal].name} (${P.PLANS[plan.goal].range}) · ${plan.days} Tage pro Woche · Kraft ${plan.gym ? "im Studio" : "zuhause"}`;
+    let html = `<div class="page-bar"><button class="back" type="button" data-back-ov>← Zurück</button></div>
+      <div class="page-title"><span class="eyebrow">${esc(cfg)}</span><h2>Dein Plan</h2></div>
+      <div class="sec"><h2>Testergebnisse</h2><div class="panel" style="overflow-x:auto">${testTable()}</div></div>
+      <div class="sec"><h2>8 Wochen</h2><div class="panel">`;
+    for (const w of weeks) {
+      html += `<div class="week"><div class="week-head"><b>Woche ${w.n}</b><span>${esc(w.phase)}</span></div>`;
+      for (const s of w.sessions) {
+        const d = plan.done[s.key];
+        const isNext = next && next.key === s.key;
+        html += `<button class="srow${d ? " done" : ""}${isNext ? " next" : ""}" type="button" data-s="${s.key}">
+          <span>${esc(s.title)}</span><span class="st">${d ? "✓ " + shortDate.format(d) : isNext ? "Als Nächstes" : ""}</span></button>`;
+      }
+      html += "</div>";
+    }
+    html += `</div></div>
+      <button class="btn full" type="button" id="ovWhy">Warum dieser Plan?</button>
+      <button class="btn full" type="button" id="ovChange">Plan ändern</button>`;
+    html += confirmEnd
+      ? `<div class="panel block"><p class="how" style="color:var(--ink)">Plan wirklich beenden? Deine Zeiten bleiben gespeichert, nur der Fortschritt im Plan wird gelöscht.</p>
+         <div class="btn-row"><button class="btn primary" type="button" id="ovEndYes">Plan beenden</button><button class="btn" type="button" id="ovEndNo">Abbrechen</button></div></div>`
+      : `<button class="cancel" type="button" id="ovEnd">Plan beenden</button>`;
+
+    const wrap = $("overviewWrap");
+    wrap.innerHTML = html;
+    wrap.querySelector("[data-back-ov]").onclick = popPage;
+    wrap.querySelectorAll("[data-s]").forEach((b) => { b.onclick = () => openSession(b.dataset.s); });
+    $("ovWhy").onclick = () => pushPage("sciencePage");
+    $("ovChange").onclick = openChange;
+    if ($("ovEnd")) $("ovEnd").onclick = () => { confirmEnd = true; renderOverview(); };
+    if ($("ovEndNo")) $("ovEndNo").onclick = () => { confirmEnd = false; renderOverview(); };
+    if ($("ovEndYes")) $("ovEndYes").onclick = () => { plan = null; savePlan(); goHome(); };
+  }
+
+  // change days/gym without losing progress (goal change starts a new plan)
+  function openChange() {
+    setup.goal = plan.goal; setup.days = plan.days; setup.gym = plan.gym ? 1 : 0;
+    paintSetup();
+    $("planStart").textContent = "Änderung speichern";
+    $("planStart").onclick = () => {
+      if (setup.goal !== plan.goal) {
+        plan = { pid: Date.now().toString(36), goal: setup.goal, days: setup.days, gym: !!setup.gym, start: Date.now(), done: {}, prog: {}, checks: {} };
+      } else if (setup.days !== plan.days) {
+        // sessions differ between 2 and 3 days: keep finished weeks, reset the rest
+        const keepWeeks = new Set(sessions().filter((s) => plan.done[s.key]).map((s) => s.week));
+        const fullWeeks = [...keepWeeks].filter((n) => weeks[n - 1].sessions.every((s) => plan.done[s.key]));
+        plan.days = setup.days; plan.gym = !!setup.gym;
+        const done = {};
+        P.build(plan).forEach((w) => { if (fullWeeks.includes(w.n)) w.sessions.forEach((s) => { done[s.key] = plan.start; }); });
+        plan.done = done; plan.prog = {}; plan.checks = {};
+      } else {
+        plan.gym = !!setup.gym;
+      }
+      savePlan();
+      $("planStart").textContent = "Plan starten";
+      $("planStart").onclick = startNewPlan;
+      goHome();
+    };
+    pushPage("setupPage");
+  }
+  const startNewPlan = $("planStart").onclick;
+
+  // keep numbers and units together in the static science texts too
+  (function glueUnits(root) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      n.nodeValue = n.nodeValue.replace(/(\d) (m|Min|Std|%)(?![\wäöü])/g, "$1\u00a0$2");
+    }
+  })($("sciencePage"));
+
   // ---------- install hint ----------
   const standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
   if (!standalone && !LS.get("sb_install_hidden", false)) $("installNote").hidden = false;
@@ -554,7 +1083,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     if (!(chosen >= 5)) return;
     LS.set("sb_last", chosen);
     $("scrim").hidden = true;
-    openRun(chosen);
+    openRun(chosen, null);
   };
 
   // ---------- audio ----------
@@ -601,6 +1130,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   // ---------- run screen ----------
   const field = $("field");
   let state = "idle", dist = 60, timers = [], t0 = 0, raf = 0, result = 0, wake = null;
+  let ctx = null;             // plan block being run: { key, bi, block }
+  let restEnd = 0, restTimer = 0, restSaid = 0;
   const rand = (a, b) => a + Math.random() * (b - a);
 
   async function lockScreen() {
@@ -608,37 +1139,74 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
   }
   function unlockScreen() { try { wake && wake.release(); } catch {} wake = null; }
 
+  const ctxDone = () => ctx ? repsDone(ctx.key, ctx.bi) : 0;
+  const ctxTimes = () => ctx ? runs.filter((r) => r.src === srcOf(ctx.key, ctx.bi)).map((r) => r.ms) : [];
+
   function setRunHeader() {
+    if (ctx) {
+      const n = Math.min(ctxDone() + 1, ctx.block.reps);
+      $("runDist").innerHTML = `${dist} m<small>${esc(ctx.block.title.replace(/ \d+ m$/, ""))} · Lauf ${n} von ${ctx.block.reps}</small>`;
+      return;
+    }
     const b = bestFor(dist);
     $("runDist").innerHTML = `${dist} m<small>${b ? "Bestzeit " + fmt(b.ms) + " s" : "erster Lauf"}</small>`;
   }
 
-  function openRun(d) {
-    dist = d;
+  function openRun(d, c) {
+    dist = d; ctx = c;
+    $("closeRun").textContent = ctx ? "← Zur Einheit" : "Training beenden";
     setRunHeader();
-    $("run").hidden = false; $("home").hidden = true;
+    $("run").hidden = false;
+    if (!ctx) $("home").hidden = true;
     lockScreen();
-    setState("idle");
+    if (ctx && ctxDone() >= ctx.block.reps) setState("blockdone");
+    else setState(ctx && ctx.block.mode === "count" ? "count" : "idle");
   }
+
+  function startBlock(key, bi) {
+    const s = findSession(key);
+    const block = s.blocks[bi];
+    openRun(block.dist, { key, bi, block });
+  }
+
   function closeRun() {
-    clearTimers(); cancelAnimationFrame(raf);
+    clearTimers(); cancelAnimationFrame(raf); stopRest();
     try { speechSynthesis.cancel(); } catch {}
     unlockScreen();
-    $("run").hidden = true; $("home").hidden = false;
+    $("run").hidden = true;
+    if (ctx) { const k = ctx.key; ctx = null; renderSession(k); return; }
+    $("home").hidden = false;
     filter = dist; LS.set("sb_filter", dist);
     render();
-    // end of training: save today's backup file automatically (this tap allows it)
+    // end of a free training: save today's backup file automatically (this tap allows it)
     if (unexported().length) doExport().then((ok) => { if (ok) flash("Training gesichert."); });
   }
   function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function setActions(buttons) {
+    const a = $("actions");
+    if (!buttons) { a.hidden = true; a.innerHTML = ""; return; }
+    a.hidden = false;
+    a.className = "actions" + (buttons.length === 1 ? " one" : "");
+    a.innerHTML = buttons.map((b, i) => `<button type="button" class="${b.cls || ""}" data-i="${i}">${b.label}</button>`).join("");
+    a.querySelectorAll("button").forEach((el) => { el.onclick = buttons[Number(el.dataset.i)].on; });
+  }
+
+  function repLine() {
+    if (!ctx) return "";
+    return `<div class="rep">Lauf ${Math.min(ctxDone() + 1, ctx.block.reps)} von ${ctx.block.reps}</div>`;
+  }
 
   function setState(s, extra) {
     state = s;
     field.dataset.state = s;
     $("closeRun").style.visibility = (s === "running" || s === "marks" || s === "set") ? "hidden" : "visible";
-    $("actions").hidden = s !== "done";
+    setRunHeader();
+    setActions(null);
     if (s === "idle") {
-      field.innerHTML = `<div class="cue">Tippen<br>zum Start</div><div class="hint">Danach kommt „Auf die Plätze“, „Fertig“ und der Startschuss. Der Abstand ist jedes Mal anders.</div>${extra ? `<div class="toast">${extra}</div>` : ""}`;
+      field.innerHTML = `${repLine()}<div class="cue">Tippen<br>zum Start</div><div class="hint">Danach kommt „Auf die Plätze“, „Fertig“ und der Startschuss. Der Abstand ist jedes Mal anders.</div>${extra ? `<div class="toast">${extra}</div>` : ""}`;
+    } else if (s === "count") {
+      field.innerHTML = `${repLine()}<div class="cue">Los geht's</div><div class="hint">${esc(ctx.block.title)}. Lauf, und tippe hier, wenn du fertig bist. Dann startet die Pause.</div>${extra ? `<div class="toast">${extra}</div>` : ""}`;
     } else if (s === "marks") {
       field.innerHTML = `<div class="cue">Auf die<br>Plätze</div><div class="hint">Geh in Position</div>`;
     } else if (s === "set") {
@@ -650,10 +1218,72 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     } else if (s === "done") {
       const b = bestFor(dist);
       const isPb = !b || result < b.ms;
+      let drop = "";
+      const times = ctxTimes();
+      if (ctx && times.length >= 2) {
+        const best = Math.min(...times);
+        const pct = (result - best) / best * 100;
+        if (pct > 5) drop = `<div class="drop">${pct.toFixed(0)} % langsamer als dein bester Lauf heute. Laut Haugen 2019 endet die Einheit, wenn die Zeiten schlechter werden. Tipp: Block beenden.</div>`;
+      }
       field.innerHTML = `${isPb ? `<span class="result-pb">${b ? "Neue Bestzeit" : "Erste Zeit"}</span>` : ""}
         <div class="clock">${fmt(result)}<small>s</small></div>
-        <div class="result-sub">${dist} m · <b>${kmh(dist, result)} km/h</b>${b && !isPb ? `<br>+${fmt(result - b.ms)} s auf deine Bestzeit` : ""}</div>`;
+        <div class="result-sub">${dist} m · <b>${kmh(dist, result)} km/h</b>${b && !isPb ? `<br>+${fmt(result - b.ms)} s auf deine Bestzeit` : ""}</div>${drop}`;
+      setActions([
+        { label: "Verwerfen", on: () => setState(ctx && ctx.block.mode === "count" ? "count" : "idle") },
+        { label: "Speichern", cls: "save", on: saveResult },
+      ]);
+    } else if (s === "rest") {
+      field.innerHTML = `<div class="rep">Pause · danach Lauf ${ctxDone() + 1} von ${ctx.block.reps}</div><div class="clock" id="restClock">0:00</div><div class="hint">Gehen, locker bleiben. Bei 10 Sekunden kommt ein Signal.</div>`;
+      setActions([
+        { label: "Block beenden", on: () => { stopRest(); setState("blockdone"); } },
+        { label: "Pause vorbei", cls: "save", on: () => endRest(true) },
+      ]);
+    } else if (s === "blockdone") {
+      const times = ctxTimes();
+      const n = ctxDone();
+      field.innerHTML = `<div class="cue">Geschafft</div><div class="hint">${esc(ctx.block.title)}: ${n} von ${ctx.block.reps} Läufen${times.length ? `<br>Beste Zeit: ${fmt(Math.min(...times))} s` : ""}</div>`;
+      setActions([{ label: "Zurück zur Einheit", cls: "save", on: closeRun }]);
     }
+  }
+
+  function addRep() {
+    const p = plan.prog[ctx.key] || (plan.prog[ctx.key] = {});
+    p[ctx.bi] = (p[ctx.bi] || 0) + 1;
+    savePlan();
+    if (p[ctx.bi] >= ctx.block.reps) { tone(660, 0.15, 0.3); tone(990, 0.3, 0.3, 0.18); say("Block geschafft"); setState("blockdone"); }
+    else startRest(ctx.block.rest);
+  }
+
+  function saveResult() {
+    const at = Date.now();
+    const r = { id: "r" + at + "-" + dist, distance: dist, ms: result, at };
+    if (ctx) r.src = srcOf(ctx.key, ctx.bi);
+    runs.push(r);
+    const ok = persist();
+    if (ctx) { addRep(); return; }
+    setState("idle", ok ? "✓ Gespeichert" : "Speicher voll. Bitte exportieren.");
+  }
+
+  // rest timer: based on the clock, so it stays right if the phone lags
+  function startRest(sec) {
+    restEnd = Date.now() + sec * 1000; restSaid = 0;
+    setState("rest");
+    const tickRest = () => {
+      const left = Math.max(0, Math.ceil((restEnd - Date.now()) / 1000));
+      const el = document.getElementById("restClock");
+      if (el) el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+      if (left === 10 && restSaid !== 10) { restSaid = 10; tone(700, 0.15, 0.3); say("Noch zehn Sekunden"); buzz(80); }
+      if (left <= 3 && left >= 1 && restSaid !== left) { restSaid = left; tone(880, 0.1, 0.3); }
+      if (left === 0) endRest(false);
+    };
+    tickRest();
+    restTimer = setInterval(tickRest, 200);
+  }
+  function stopRest() { clearInterval(restTimer); restTimer = 0; }
+  function endRest(skipped) {
+    stopRest();
+    if (!skipped) { tone(1100, 0.35, 0.4); say("Bereit für den nächsten Lauf"); buzz([150, 80, 150]); }
+    setState(ctx.block.mode === "count" ? "count" : "idle");
   }
 
   function startSequence() {
@@ -679,11 +1309,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     t0 = performance.now();
     setState("running");
     const clock = document.getElementById("clock");
-    const tick = () => {
+    const tickClock = () => {
       clock.firstChild.nodeValue = fmt(performance.now() - t0);
-      raf = requestAnimationFrame(tick);
+      raf = requestAnimationFrame(tickClock);
     };
-    raf = requestAnimationFrame(tick);
+    raf = requestAnimationFrame(tickClock);
   }
 
   function stop() {
@@ -704,39 +1334,39 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--ink); outli
     setState("false");
   }
 
+  function fieldAction() {
+    if (state === "running") stop();
+    else if (state === "idle" || state === "false") startSequence();
+    else if (state === "marks" || state === "set") falseStart();
+    else if (state === "count") { audio(); tone(900, 0.12, 0.3); buzz(60); addRep(); }
+  }
+
   // whole screen is the button while running
   $("run").addEventListener("pointerdown", (e) => {
     if (state === "running") { e.preventDefault(); stop(); return; }
     if (e.target.closest("button")) return;
     if (!field.contains(e.target)) return;
-    if (state === "idle" || state === "false") startSequence();
-    else if (state === "marks" || state === "set") falseStart();
+    fieldAction();
   });
   field.addEventListener("keydown", (e) => {
     if (e.key !== " " && e.key !== "Enter") return;
     e.preventDefault();
-    if (state === "running") stop();
-    else if (state === "idle" || state === "false") startSequence();
-    else if (state === "marks" || state === "set") falseStart();
+    fieldAction();
   });
 
   $("closeRun").onclick = closeRun;
-  $("discard").onclick = () => setState("idle");
-  $("save").onclick = () => {
-    const at = Date.now();
-    runs.push({ id: "r" + at + "-" + dist, distance: dist, ms: result, at });
-    const ok = persist();
-    setRunHeader();
-    setState("idle", ok ? "✓ Gespeichert" : "Speicher voll – bitte exportieren");
-  };
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && !$("run").hidden) lockScreen();
   });
 
-  // offline support
+  // offline support; reload once when a new version is installed (never during a run)
   if ("serviceWorker" in navigator && location.protocol !== "file:") {
+    const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register("sw.js").catch(() => { $("offline").hidden = true; });
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (hadController && $("run").hidden && pageStack.length === 0) location.reload();
+    });
   } else {
     $("offline").hidden = true;
   }
